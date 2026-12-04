@@ -1,0 +1,1059 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>POLITY EMERGENCY ELECTIONS</title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #00e5ff;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>EMERGENCY and ELECTION</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 50 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 15 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1>POLITY EMERGENCY_ ELECTIONS</h1>
+        <div class="timer-container" id="timer">15:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;">(Out of 50)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+ 
+   const baseQuizData = [
+    // ================= 45 STANDARD MCQS (Q1 - Q45) =================
+    // Block 1 (0, 1, 2, 3)
+    // 1 (a: 0)
+    {
+        qE: "Which Article of the Indian Constitution provides for the superintendence, direction, and control of elections by the Election Commission?",
+        qT: "தேர்தல்களைக் கண்காணித்தல், வழிநடத்துதல் மற்றும் கட்டுப்படுத்துதல் ஆகியவற்றைத் தேர்தல் ஆணையத்திற்கு வழங்கும் அரசியலமைப்புப் பிரிவு எது?",
+        oE: ["Article 324", "Article 326", "Article 352", "Article 365"],
+        oT: ["பிரிவு 324", "பிரிவு 326", "பிரிவு 352", "பிரிவு 365"],
+        a: 0,
+        exp: "Article 324 provides for the superintendence, direction, and control of elections by the Election Commission of India."
+    },
+    // 2 (a: 1)
+    {
+        qE: "Who was the first Chief Election Commissioner of India and the first female Chief Election Commissioner of India respectively?",
+        qT: "இந்தியாவின் முதல் தலைமைத் தேர்தல் ஆணையர் மற்றும் முதல் பெண் தலைமைத் தேர்தல் ஆணையர் முறையே யார்?",
+        oE: ["Rama Devi and Sukumar Sen", "Sukumar Sen and Rama Devi", "Sukumar Sen and Sarojini Naidu", "Fakhruddin Ali and Rama Devi"],
+        oT: ["ரமாதேவி மற்றும் சுகுமார் சென்", "சுகுமார் சென் மற்றும் ரமாதேவி", "சுகுமார் சென் மற்றும் சரோஜினி நாயுடு", "பக்ருதீன் அலி மற்றும் ரமாதேவி"],
+        a: 1,
+        exp: "Sukumar Sen was the first Election Commissioner of India, and Rama Devi was the first female Election Commissioner."
+    },
+    // 3 (a: 2)
+    {
+        qE: "On which date did the Election Commission of India become a multi-member body for the first time with the appointment of two additional Commissioners?",
+        qT: "இரு கூடுதல் ஆணையர்கள் நியமிக்கப்பட்டதன் மூலம் இந்தியத் தேர்தல் ஆணையம் முதல் முறையாகப் பல உறுப்பினர் அமைப்பாக மாறிய தேதி எது?",
+        oE: ["25 January 1950", "16 October 1982", "16 October 1989", "26 November 2012"],
+        oT: ["ஜனவரி 25, 1950", "அக்டோபர் 16, 1982", "அக்டோபர் 16, 1989", "நவம்பர் 26, 2012"],
+        a: 2,
+        exp: "Originally having one Chief Election Commissioner, two additional Commissioners were appointed for the first time on 16 October 1989."
+    },
+    // 4 (a: 3)
+    {
+        qE: "In which state's Paravoor Assembly constituency were Electronic Voting Machines (EVMs) used for the first time in 1982?",
+        qT: "1982-ஆம் ஆண்டு எந்த மாநிலத்தின் பரவூர் சட்டமன்றத் தொகுதியில் மின்னணு வாக்குப்பதிவு இயந்திரங்கள் முதல் முறையாகப் பயன்படுத்தப்பட்டன?",
+        oE: ["Nagaland", "Tamil Nadu", "Punjab", "Kerala"],
+        oT: ["நாகாலாந்து", "தமிழ்நாடு", "பஞ்சாப்", "கேரளா"],
+        a: 3,
+        exp: "EVMs were first used in the Paravoor Assembly constituency in Ernakulam, Kerala in 1982, and widely since 1998."
+    },
+
+    // Block 2 (2, 0, 3, 1)
+    // 5 (a: 2)
+    {
+        qE: "In which state's Noksen Assembly constituency was VVPAT (Voter Verified Paper Audit Trail) used for the first time in September 2013?",
+        qT: "செப்டம்பர் 2013-இல் எந்த மாநிலத்தின் நொக்சென் சட்டமன்றத் தொகுதியில் VVPAT முதல் முறையாகப் பயன்படுத்தப்பட்டது?",
+        oE: ["Kerala", "Manipur", "Nagaland", "Punjab"],
+        oT: ["கேரளா", "மணிப்பூர்", "நாகாலாந்து", "பஞ்சாப்"],
+        a: 2,
+        exp: "VVPAT was first used in the Noksen Assembly constituency of Nagaland in September 2013."
+    },
+    // 6 (a: 0)
+    {
+        qE: "Which Article of the Indian Constitution defines Universal Adult Franchise?",
+        qT: "வயது வந்தோர் அனைவருக்கும் வாக்குரிமை என்பதை வரையறுக்கும் இந்திய அரசியலமைப்புப் பிரிவு எது?",
+        oE: ["Article 326", "Article 324", "Article 356", "Article 360"],
+        oT: ["பிரிவு 326", "பிரிவு 324", "பிரிவு 356", "பிரிவு 360"],
+        a: 0,
+        exp: "Article 326 defines Universal Adult Franchise."
+    },
+    // 7 (a: 3)
+    {
+        qE: "By which Constitutional Amendment Act was the voting age reduced from 21 to 18 years?",
+        qT: "வாக்களிக்கும் வயதை 21-லிருந்து 18 ஆகக் குறைத்த அரசியலமைப்புத் திருத்தச் சட்டம் எது?",
+        oE: ["42nd Amendment Act, 1976", "44th Amendment Act, 1978", "69th Amendment Act, 1991", "61st Amendment Act, 1988"],
+        oT: ["42வது திருத்தச் சட்டம், 1976", "44வது திருத்தச் சட்டம், 1978", "69வது திருத்தச் சட்டம், 1991", "61வது திருத்தச் சட்டம், 1988"],
+        a: 3,
+        exp: "The 61st CAA, 1988 reduced the voting age from 21 to 18 years and came into force in 1989."
+    },
+    // 8 (a: 1)
+    {
+        qE: "In which year did the 'NOTA' (None of the Above) option come into force in Indian elections?",
+        qT: "இந்தியத் தேர்தல்களில் 'நோட்டா' (NOTA) விருப்பம் எந்த ஆண்டு நடைமுறைக்கு வந்தது?",
+        oE: ["1998", "2013", "2012", "1989"],
+        oT: ["1998", "2013", "2012", "1989"],
+        a: 1,
+        exp: "NOTA (None of the Above) came into force in 2013."
+    },
+
+    // Block 3 (1, 3, 0, 2)
+    // 9 (a: 1)
+    {
+        qE: "What are the tenure and maximum retirement age of the Chief Election Commissioner of India?",
+        qT: "இந்தியத் தலைமைத் தேர்தல் ஆணையரின் பதவிக்காலம் மற்றும் அதிகபட்ச ஓய்வு வயது என்ன?",
+        oE: ["5 years or 65 years", "6 years or 65 years", "6 years or 62 years", "5 years or 62 years"],
+        oT: ["5 ஆண்டுகள் அல்லது 65 வயது", "6 ஆண்டுகள் அல்லது 65 வயது", "6 ஆண்டுகள் அல்லது 62 வயது", "5 ஆண்டுகள் அல்லது 62 வயது"],
+        a: 1,
+        exp: "ECI members have a 6-year term or maximum age of 65 (whereas State Election Commissioners have a 6-year term or maximum age of 62)."
+    },
+    // 10 (a: 3)
+    {
+        qE: "Who appoints and who removes the State Election Commissioner respectively?",
+        qT: "மாநிலத் தேர்தல் ஆணையரை நியமிப்பவர் மற்றும் பதவி நீக்கம் செய்பவர் முறையே யார்?",
+        oE: ["President and Governor", "Governor and Governor", "President and President", "Governor and President"],
+        oT: ["குடியரசுத் தலைவர் மற்றும் ஆளுநர்", "ஆளுநர் மற்றும் ஆளுநர்", "குடியரசுத் தலைவர் மற்றும் குடியரசுத் தலைவர்", "ஆளுநர் மற்றும் குடியரசுத் தலைவர்"],
+        a: 3,
+        exp: "The State Election Commissioner is appointed by the Governor, but removed by the President in the same manner as a High Court Judge."
+    },
+    // 11 (a: 0)
+    {
+        qE: "Which body is responsible for conducting elections to Panchayats and Municipalities?",
+        qT: "பஞ்சாயத்துகள் மற்றும் நகராட்சிகளுக்கான தேர்தல்களை நடத்துவதற்குப் பொறுப்பான அமைப்பு எது?",
+        oE: ["State Election Commission", "Election Commission of India", "Parliament of India", "State Legislative Assembly"],
+        oT: ["மாநிலத் தேர்தல் ஆணையம்", "இந்தியத் தேர்தல் ஆணையம்", "இந்திய நாடாளுமன்றம்", "மாநில சட்டமன்றம்"],
+        a: 0,
+        exp: "The State Election Commission conducts Panchayat and Municipal elections, while the ECI conducts elections to LS, RS, SLA, SLC, VP, and President."
+    },
+    // 12 (a: 2)
+    {
+        qE: "From which funds are the salary and pension of a State Election Commissioner charged respectively?",
+        qT: "மாநிலத் தேர்தல் ஆணையரின் ஊதியம் மற்றும் ஓய்வூதியம் முறையே எந்த நிதியிலிருந்து வழங்கப்படுகின்றன?",
+        oE: ["Consolidated Fund of India for both", "Consolidated Fund of State for both", "Consolidated Fund of State and Consolidated Fund of India", "Contingency Fund of State and Consolidated Fund of India"],
+        oT: ["இரண்டும் இந்தியத் தொகுப்பு நிதி", "இரண்டும் மாநிலத் தொகுப்பு நிதி", "மாநிலத் தொகுப்பு நிதி மற்றும் இந்தியத் தொகுப்பு நிதி", "மாநில எதிர்பாரா நிதி மற்றும் இந்தியத் தொகுப்பு நிதி"],
+        a: 2,
+        exp: "A State Election Commissioner's salary is charged on the Consolidated Fund of the State, while their pension is charged on the Consolidated Fund of India."
+    },
+
+    // Block 4 (3, 2, 1, 0)
+    // 13 (a: 3)
+    {
+        qE: "To be recognised as a National Party under the Lok Sabha seat-percentage criterion, a party must win 2% of seats in the Lok Sabha from at least how many different states?",
+        qT: "மக்களவை இடங்களின் சதவீத அளவுகோலின் கீழ் தேசியக் கட்சியாக அங்கீகரிக்கப்பட, ஒரு கட்சி குறைந்தபட்சம் எத்தனை வெவ்வேறு மாநிலங்களிலிருந்து 2% இடங்களை வெல்ல வேண்டும்?",
+        oE: ["2 states", "4 states", "5 states", "3 states"],
+        oT: ["2 மாநிலங்கள்", "4 மாநிலங்கள்", "5 மாநிலங்கள்", "3 மாநிலங்கள்"],
+        a: 3,
+        exp: "A party qualifies as a National Party if it wins 2% of Lok Sabha seats from at least 3 different states."
+    },
+    // 14 (a: 2)
+    {
+        qE: "On which date was the Bharatiya Janata Party (BJP) founded?",
+        qT: "பாரதிய ஜனதா கட்சி (BJP) எந்தத் தேதியில் நிறுவப்பட்டது?",
+        oE: ["14 April 1984", "7 November 1964", "6 April 1980", "28 December 1885"],
+        oT: ["ஏப்ரல் 14, 1984", "நவம்பர் 7, 1964", "ஏப்ரல் 6, 1980", "டிசம்பர் 28, 1885"],
+        a: 2,
+        exp: "BJP was founded on 6 April 1980."
+    },
+    // 15 (a: 1)
+    {
+        qE: "On which date was the Bahujan Samaj Party (BSP) founded?",
+        qT: "பகுஜன் சமாஜ் கட்சி (BSP) எந்தத் தேதியில் நிறுவப்பட்டது?",
+        oE: ["6 April 1980", "14 April 1984", "26 November 2012", "6 January 2013"],
+        oT: ["ஏப்ரல் 6, 1980", "ஏப்ரல் 14, 1984", "நவம்பர் 26, 2012", "ஜனவரி 6, 2013"],
+        a: 1,
+        exp: "BSP was founded on 14 April 1984."
+    },
+    // 16 (a: 0)
+    {
+        qE: "On which date was the National People's Party (NPP) founded?",
+        qT: "தேசிய மக்கள் கட்சி (NPP) எந்தத் தேதியில் நிறுவப்பட்டது?",
+        oE: ["6 January 2013", "26 November 2012", "7 November 1964", "14 April 1984"],
+        oT: ["ஜனவரி 6, 2013", "நவம்பர் 26, 2012", "நவம்பர் 7, 1964", "ஏப்ரல் 14, 1984"],
+        a: 0,
+        exp: "NPP was founded on 6 January 2013, while AAP was founded on 26 November 2012."
+    },
+
+    // Block 5 (0, 2, 1, 3)
+    // 17 (a: 0)
+    {
+        qE: "On which date was the Communist Party of India (Marxist) [CPI-M] founded?",
+        qT: "இந்தியக் கம்யூனிஸ்ட் கட்சி (மார்க்சிஸ்ட்) [CPI-M] எந்தத் தேதியில் நிறுவப்பட்டது?",
+        oE: ["7 November 1964", "6 April 1980", "28 December 1885", "14 April 1984"],
+        oT: ["நவம்பர் 7, 1964", "ஏப்ரல் 6, 1980", "டிசம்பர் 28, 1885", "ஏப்ரல் 14, 1984"],
+        a: 0,
+        exp: "CPI-M was founded on 7 November 1964."
+    },
+    // 18 (a: 2)
+    {
+        qE: "Which Part and Articles of the Indian Constitution contain the Emergency Provisions?",
+        qT: "இந்திய அரசியலமைப்பின் எந்தப் பகுதி மற்றும் பிரிவுகள் அவசரகால விதிகளைக் கொண்டுள்ளன?",
+        oE: ["Part XV, Articles 324–329", "Part XVI, Articles 330–342", "Part XVIII, Articles 352–360", "Part XX, Article 368"],
+        oT: ["பகுதி XV, பிரிவுகள் 324–329", "பகுதி XVI, பிரிவுகள் 330–342", "பகுதி XVIII, பிரிவுகள் 352–360", "பகுதி XX, பிரிவு 368"],
+        a: 2,
+        exp: "Emergency Provisions are contained in Part XVIII from Articles 352 to 360."
+    },
+    // 19 (a: 1)
+    {
+        qE: "From which source were the Emergency Provisions in the Indian Constitution borrowed?",
+        qT: "இந்திய அரசியலமைப்பில் உள்ள அவசரகால விதிகள் எந்த ஆதாரத்திலிருந்து பெறப்பட்டன?",
+        oE: ["Weimar Constitution", "Government of India Act, 1935", "USA Constitution", "Irish Constitution"],
+        oT: ["வெய்மர் அரசியலமைப்பு", "இந்திய அரசுச் சட்டம், 1935", "அமெரிக்க அரசியலமைப்பு", "அயர்லாந்து அரசியலமைப்பு"],
+        a: 1,
+        exp: "Emergency provisions were borrowed from the GOI Act, 1935, while the suspension of Fundamental Rights during emergency was borrowed from the Weimar Constitution."
+    },
+    // 20 (a: 3)
+    {
+        qE: "From which country did the concept of 'President's Rule' originate?",
+        qT: "'குடியரசுத் தலைவர் ஆட்சி' என்ற கருத்து எந்த நாட்டிலிருந்து தோன்றியது?",
+        oE: ["United Kingdom", "Germany", "Ireland", "USA"],
+        oT: ["இங்கிலாந்து", "ஜெர்மனி", "அயர்லாந்து", "அமெரிக்கா"],
+        a: 3,
+        exp: "The origin of President's Rule is traced to the USA."
+    },
+
+    // Block 6 (1, 0, 3, 2)
+    // 21 (a: 1)
+    {
+        qE: "In which state and year was President's Rule imposed for the very first time in India?",
+        qT: "இந்தியாவில் முதல் முறையாகக் குடியரசுத் தலைவர் ஆட்சி எந்த மாநிலத்தில் மற்றும் எந்த ஆண்டு அமல்படுத்தப்பட்டது?",
+        oE: ["Kerala, 1956", "Punjab, 1951", "Uttar Pradesh, 1952", "Manipur, 1951"],
+        oT: ["கேரளா, 1956", "பஞ்சாப், 1951", "உத்தரப் பிரதேசம், 1952", "மணிப்பூர், 1951"],
+        a: 1,
+        exp: "President's Rule was imposed for the first time in Punjab in 1951."
+    },
+    // 22 (a: 0)
+    {
+        qE: "How many times has a National Emergency been declared in India so far?",
+        qT: "இதுவரை இந்தியாவில் எத்தனை முறை தேசிய அவசரநிலை அறிவிக்கப்பட்டுள்ளது?",
+        oE: ["Three times", "Two times", "Four times", "Never"],
+        oT: ["மூன்று முறை", "இரண்டு முறை", "நான்கு முறை", "ஒருபோதும் இல்லை"],
+        a: 0,
+        exp: "National Emergency has been declared three times: 1962 (External), 1971 (External), and 1975 (Internal)."
+    },
+    // 23 (a: 3)
+    {
+        qE: "Who was the President of India when the Internal National Emergency was declared in 1975?",
+        qT: "1975-ஆம் ஆண்டு உள்நாட்டுத் தேசிய அவசரநிலை அறிவிக்கப்பட்டபோது இந்தியாவின் குடியரசுத் தலைவராக இருந்தவர் யார்?",
+        oE: ["Dr. Rajendra Prasad", "V. V. Giri", "Neelam Sanjiva Reddy", "Fakhruddin Ali Ahmed"],
+        oT: ["டாக்டர் ராஜேந்திர பிரசாத்", "வி. வி. கிரி", "நீலம் சஞ்சீவ ரெட்டி", "பக்ருதீன் அலி அகமது"],
+        a: 3,
+        exp: "Fakhruddin Ali Ahmed was the President of India during the 1975 Internal Emergency."
+    },
+    // 24 (a: 2)
+    {
+        qE: "By the 44th Amendment Act of 1978, which phrase was substituted for 'internal disturbance' under Article 352?",
+        qT: "1978-ஆம் ஆண்டின் 44வது திருத்தச் சட்டத்தால் பிரிவு 352-இன் கீழ் 'உள்நாட்டுக் குழப்பம்' என்பதற்குப் பதிலாகச் சேர்க்கப்பட்ட சொற்றொடர் எது?",
+        oE: ["External aggression", "Financial instability", "Armed rebellion", "Constitutional failure"],
+        oT: ["வெளிநாட்டு ஆக்கிரமிப்பு", "நிதி நிலையற்ற தன்மை", "ஆயுதக் கிளர்ச்சி", "அரசியலமைப்பு தோல்வி"],
+        a: 2,
+        exp: "The 44th Amendment Act, 1978 replaced 'internal disturbance' with 'armed rebellion'."
+    },
+
+    // Block 7 (3, 1, 2, 0)
+    // 25 (a: 3)
+    {
+        qE: "Within what time period must a proclamation of National Emergency (Article 352) be approved by both Houses of Parliament?",
+        qT: "தேசிய அவசரநிலை (பிரிவு 352) அறிவிப்பு நாடாளுமன்றத்தின் இரு அவைகளாலும் எத்தனை காலத்திற்குள் அங்கீகரிக்கப்பட வேண்டும்?",
+        oE: ["Within 14 days", "Within 2 months", "Within 6 months", "Within 1 month"],
+        oT: ["14 நாட்களுக்குள்", "2 மாதங்களுக்குள்", "6 மாதங்களுக்குள்", "1 மாதத்திற்குள்"],
+        a: 3,
+        exp: "A National Emergency must be approved by both Houses within 1 month by a Special Majority."
+    },
+    // 26 (a: 1)
+    {
+        qE: "What type of majority is required in both Houses of Parliament to approve a National Emergency under Article 352?",
+        qT: "பிரிவு 352-இன் கீழ் தேசிய அவசரநிலையை அங்கீகரிக்க நாடாளுமன்றத்தின் இரு அவைகளிலும் எந்த வகைப் பெரும்பான்மை தேவை?",
+        oE: ["Simple Majority", "Special Majority", "Absolute Majority", "Effective Majority"],
+        oT: ["சாதாரணப் பெரும்பான்மை", "சிறப்புப் பெரும்பான்மை", "முழுப் பெரும்பான்மை", "செயல்திறன் பெரும்பான்மை"],
+        a: 1,
+        exp: "Article 352 requires a Special Majority, whereas Articles 356 and 360 require a Simple Majority."
+    },
+    // 27 (a: 2)
+    {
+        qE: "What is the maximum period for which a National Emergency can remain in force with repeated Parliamentary approval every 6 months?",
+        qT: "ஒவ்வொரு 6 மாதங்களுக்கும் நாடாளுமன்ற ஒப்புதலுடன் தேசிய அவசரநிலை அதிகபட்சமாக எவ்வளவு காலம் நீடிக்கலாம்?",
+        oE: ["1 year", "3 years", "Indefinite period", "5 years"],
+        oT: ["1 ஆண்டு", "3 ஆண்டுகள்", "வரம்பற்ற காலம்", "5 ஆண்டுகள்"],
+        a: 2,
+        exp: "A National Emergency can continue for an indefinite/unlimited period with Parliamentary approval every 6 months."
+    },
+    // 28 (a: 0)
+    {
+        qE: "During a National Emergency, the term of the Lok Sabha can be extended by 1 year at a time, but it cannot continue beyond what period after the emergency ceases?",
+        qT: "தேசிய அவசரநிலையின் போது மக்களவையின் பதவிக்காலம் 1 ஆண்டு நீட்டிக்கப்படலாம், ஆனால் அவசரநிலை முடிந்த பிறகு எவ்வளவு காலத்திற்கு மேல் நீடிக்க முடியாது?",
+        oE: ["6 months", "1 month", "2 months", "1 year"],
+        oT: ["6 மாதங்கள்", "1 மாதம்", "2 மாதங்கள்", "1 ஆண்டு"],
+        a: 0,
+        exp: "The extended term of the Lok Sabha cannot continue beyond 6 months after the emergency has ceased to operate."
+    },
+
+    // Block 8 (2, 3, 0, 1)
+    // 29 (a: 2)
+    {
+        qE: "Under which grounds can the six Fundamental Rights under Article 19 be suspended via Article 358?",
+        qT: "பிரிவு 358-இன் மூலம் பிரிவு 19-இன் கீழ் உள்ள ஆறு அடிப்படை உரிமைகள் எந்தக் காரணங்களின் அடிப்படையில் மட்டுமே இடைநீக்கம் செய்யப்பட முடியும்?",
+        oE: ["Armed rebellion only", "Financial instability", "War or external aggression", "Failure of constitutional machinery"],
+        oT: ["ஆயுதக் கிளர்ச்சி மட்டும்", "நிதி நிலையற்ற தன்மை", "போர் அல்லது வெளிநாட்டு ஆக்கிரமிப்பு", "அரசியலமைப்பு இயந்திரத்தின் தோல்வி"],
+        a: 2,
+        exp: "Article 19 can only be suspended when National Emergency is declared on grounds of war or external aggression, and NOT in the case of armed rebellion."
+    },
+    // 30 (a: 3)
+    {
+        qE: "Which House of Parliament can pass a resolution by a simple majority disapproving the continuation of a National Emergency?",
+        qT: "தேசிய அவசரநிலை தொடர்வதற்கு எதிர்ப்புத் தெரிவித்து சாதாரணப் பெரும்பான்மையுடன் தீர்மானம் நிறைவேற்றும் அதிகாரம் எந்த அவைக்கு உள்ளது?",
+        oE: ["Rajya Sabha only", "Both Houses jointly", "State Legislative Assemblies", "Lok Sabha only"],
+        oT: ["மாநிலங்களவை மட்டும்", "இரு அவைகளும் கூட்டாக", "மாநில சட்டமன்றங்கள்", "மக்களவை மட்டும்"],
+        a: 3,
+        exp: "The Lok Sabha alone can pass a resolution by a simple majority disapproving the continuation of a National Emergency."
+    },
+    // 31 (a: 0)
+    {
+        qE: "During a National Emergency, laws made by Parliament on subjects in the State List become inoperative after how many months once the emergency ceases?",
+        qT: "தேசிய அவசரநிலையின் போது மாநிலப் பட்டியலில் நாடாளுமன்றம் இயற்றிய சட்டங்கள், அவசரநிலை முடிந்த எத்தனை மாதங்களுக்குப் பிறகு செயலிழக்கும்?",
+        oE: ["6 months", "1 month", "2 months", "12 months"],
+        oT: ["6 மாதங்கள்", "1 மாதம்", "2 மாதங்கள்", "12 மாதங்கள்"],
+        a: 0,
+        exp: "Laws made by Parliament on State List subjects become inoperative 6 months after the emergency has ceased to operate."
+    },
+    // 32 (a: 1)
+    {
+        qE: "Which Article states that if a state fails to comply with the directions of the Centre, the President can impose President's Rule?",
+        qT: "மத்திய அரசின் வழிகாட்டுதல்களை ஒரு மாநிலம் பின்பற்றத் தவறினால் குடியரசுத் தலைவர் ஆட்சியை அமல்படுத்தலாம் எனக் கூறும் பிரிவு எது?",
+        oE: ["Article 352", "Article 365", "Article 360", "Article 358"],
+        oT: ["பிரிவு 352", "பிரிவு 365", "பிரிவு 360", "பிரிவு 358"],
+        a: 1,
+        exp: "Article 365 empowers the President to impose President's Rule if a state fails to comply with the Centre's directions."
+    },
+
+    // Block 9 (0, 3, 2, 1)
+    // 33 (a: 0)
+    {
+        qE: "Within what period must a proclamation of President's Rule (Article 356) be approved by both Houses of Parliament?",
+        qT: "குடியரசுத் தலைவர் ஆட்சி (பிரிவு 356) அறிவிப்பு நாடாளுமன்றத்தின் இரு அவைகளாலும் எத்தனை காலத்திற்குள் அங்கீகரிக்கப்பட வேண்டும்?",
+        oE: ["Within 2 months", "Within 1 month", "Within 6 months", "Within 14 days"],
+        oT: ["2 மாதங்களுக்குள்", "1 மாதத்திற்குள்", "6 மாதங்களுக்குள்", "14 நாட்களுக்குள்"],
+        a: 0,
+        exp: "President's Rule (Article 356) must be approved by both Houses within 2 months by a Simple Majority."
+    },
+    // 34 (a: 3)
+    {
+        qE: "What is the maximum period for which President's Rule under Article 356 can remain in force in a state?",
+        qT: "பிரிவு 356-இன் கீழ் ஒரு மாநிலத்தில் குடியரசுத் தலைவர் ஆட்சி அதிகபட்சமாக எவ்வளவு காலம் நீடிக்கலாம்?",
+        oE: ["1 year", "2 years", "Indefinite period", "3 years"],
+        oT: ["1 ஆண்டு", "2 ஆண்டுகள்", "வரம்பற்ற காலம்", "3 ஆண்டுகள்"],
+        a: 3,
+        exp: "President's Rule can last a minimum of 6 months and a maximum of 3 years (with Parliamentary approval every 6 months)."
+    },
+    // 35 (a: 2)
+    {
+        qE: "In which two states has President's Rule been imposed the maximum number of times (10 times each)?",
+        qT: "குடியரசுத் தலைவர் ஆட்சி அதிகபட்சமாகத் தலா 10 முறை அமல்படுத்தப்பட்ட இரு மாநிலங்கள் எவை?",
+        oE: ["Punjab and Kerala", "Bihar and West Bengal", "Manipur and Uttar Pradesh", "Tamil Nadu and Maharashtra"],
+        oT: ["பஞ்சாப் மற்றும் கேரளா", "பீகார் மற்றும் மேற்கு வங்காளம்", "மணிப்பூர் மற்றும் உத்தரப் பிரதேசம்", "தமிழ்நாடு மற்றும் மகாராஷ்டிரா"],
+        a: 2,
+        exp: "President's Rule has been imposed the maximum number of times in Manipur (10 times) and Uttar Pradesh (10 times)."
+    },
+    // 36 (a: 1)
+    {
+        qE: "Which commission recommended that President's Rule under Article 356 should be used only as a 'last option'?",
+        qT: "பிரிவு 356-இன் கீழ் குடியரசுத் தலைவர் ஆட்சியை 'கடைசி வாய்ப்பாக' மட்டுமே பயன்படுத்த வேண்டும் எனப் பரிந்துரைத்த ஆணையம் எது?",
+        oE: ["Fazl Ali Commission", "Sarkaria Commission", "Swaran Singh Committee", "Santhanam Committee"],
+        oT: ["ஃபசல் அலி ஆணையம்", "சர்க்காரியா ஆணையம்", "சுவரன் சிங் குழு", "சந்தானம் குழு"],
+        a: 1,
+        exp: "The Sarkaria Commission recommended using President's Rule (Article 356) only as a last option."
+    },
+
+    // Block 10 (1, 2, 0, 3)
+    // 37 (a: 1)
+    {
+        qE: "Which Article of the Indian Constitution deals with Financial Emergency?",
+        qT: "நிதி அவசரநிலை பற்றிக் கூறும் இந்திய அரசியலமைப்புப் பிரிவு எது?",
+        oE: ["Article 356", "Article 360", "Article 352", "Article 365"],
+        oT: ["பிரிவு 356", "பிரிவு 360", "பிரிவு 352", "பிரிவு 365"],
+        a: 1,
+        exp: "Article 360 deals with Financial Emergency in a situation of financial instability or failure of financial machinery."
+    },
+    // 38 (a: 2)
+    {
+        qE: "Who added Article 360 (Financial Emergency) to the Indian Constitution much later during its framing?",
+        qT: "அரசியலமைப்பு உருவாக்கத்தின் பிற்பகுதியில் பிரிவு 360-ஐ (நிதி அவசரநிலை) சேர்த்தவர் யார்?",
+        oE: ["Pandit Jawaharlal Nehru", "Sardar Vallabhbhai Patel", "Dr. B. R. Ambedkar", "Dr. Rajendra Prasad"],
+        oT: ["பண்டித ஜவஹர்லால் நேரு", "சர்தார் வல்லபாய் படேல்", "டாக்டர் பி. ஆர். அம்பேத்கர்", "டாக்டர் ராஜேந்திர பிரசாத்"],
+        a: 2,
+        exp: "Article 360 (Financial Emergency) was added much later by Dr. B. R. Ambedkar."
+    },
+    // 39 (a: 0)
+    {
+        qE: "During a Financial Emergency, the salaries and allowances of which of the following can be reduced?",
+        qT: "நிதி அவசரநிலையின் போது பின்வரும் யாருடைய ஊதியம் மற்றும் படிகளைக் குறைக்க முடியும்?",
+        oE: ["Persons serving the Union and Judges of SC and High Courts", "Only State Government clerks", "Only private sector employees", "Members of Panchayat only"],
+        oT: ["மத்திய அரசு ஊழியர்கள் மற்றும் உச்ச, உயர் நீதிமன்ற நீதிபதிகள்", "மாநில அரசு எழுத்தர்கள் மட்டும்", "தனியார் துறை ஊழியர்கள் மட்டும்", "பஞ்சாயத்து உறுப்பினர்கள் மட்டும்"],
+        a: 0,
+        exp: "During a Financial Emergency, salaries and allowances of all or any class of persons serving the Union, as well as Supreme Court and High Court judges, can be reduced."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Which emergency provision continues indefinitely once approved by both Houses of Parliament WITHOUT requiring repeated 6-month approvals?",
+        qT: "நாடாளுமன்றத்தின் இரு அவைகளாலும் ஒருமுறை அங்கீகரிக்கப்பட்ட பிறகு, 6 மாதங்களுக்கு ஒருமுறை மீண்டும் ஒப்புதல் தேவையின்றி வரம்பின்றித் தொடரும் அவசரநிலை எது?",
+        oE: ["National Emergency", "President's Rule", "State Emergency", "Financial Emergency"],
+        oT: ["தேசிய அவசரநிலை", "குடியரசுத் தலைவர் ஆட்சி", "மாநில அவசரநிலை", "நிதி அவசரநிலை"],
+        a: 3,
+        exp: "Once approved by both Houses within 2 months by a simple majority, Financial Emergency (Article 360) continues indefinitely till revoked without repeated Parliamentary approval."
+    },
+
+    // Block 11 (2, 0, 1, 3)
+    // 41 (a: 2)
+    {
+        qE: "From which two countries did India borrow the 'Method of election of the President' and the 'Election of members of Rajya Sabha' respectively?",
+        qT: "'குடியரசுத் தலைவர் தேர்தல் முறை' மற்றும் 'மாநிலங்களவை உறுப்பினர்கள் தேர்தல்' ஆகியவற்றை இந்தியா முறையே எந்த இரு நாடுகளிலிருந்து பெற்றது?",
+        oE: ["USA and UK", "South Africa and Ireland", "Ireland and South Africa", "Canada and Australia"],
+        oT: ["அமெரிக்கா மற்றும் இங்கிலாந்து", "தென்னாப்பிரிக்கா மற்றும் அயர்லாந்து", "அயர்லாந்து மற்றும் தென்னாப்பிரிக்கா", "கனடா மற்றும் ஆஸ்திரேலியா"],
+        a: 2,
+        exp: "Method of election of the President was borrowed from Ireland, and Election of members of Rajya Sabha from South Africa."
+    },
+    // 42 (a: 0)
+    {
+        qE: "Whose salary is equivalent to that of a Supreme Court Judge and is charged on the Consolidated Fund of India?",
+        qT: "உச்ச நீதிமன்ற நீதிபதிக்கு இணையான ஊதியம் பெற்று இந்தியத் தொகுப்பு நிதியிலிருந்து ஊதியம் பெறுபவர் யார்?",
+        oE: ["Chief Election Commissioner of India", "State Election Commissioner", "Governor of a State", "Cabinet Secretary"],
+        oT: ["இந்தியத் தலைமைத் தேர்தல் ஆணையர்", "மாநிலத் தேர்தல் ஆணையர்", "மாநில ஆளுநர்", "அமைச்சரவைச் செயலாளர்"],
+        a: 0,
+        exp: "The salary of the ECI is equivalent to a Supreme Court Judge and both salary and pension come from the Consolidated Fund of India."
+    },
+    // 43 (a: 1)
+    {
+        qE: "In how many states must a party be recognised as a State Party to qualify for recognition as a National Party?",
+        qT: "தேசியக் கட்சியாக அங்கீகாரம் பெற ஒரு கட்சி குறைந்தபட்சம் எத்தனை மாநிலங்களில் மாநிலக் கட்சியாக அங்கீகரிக்கப்பட்டிருக்க வேண்டும்?",
+        oE: ["3 or more states", "4 or more states", "5 or more states", "2 or more states"],
+        oT: ["3 அல்லது அதற்கு மேற்பட்ட மாநிலங்கள்", "4 அல்லது அதற்கு மேற்பட்ட மாநிலங்கள்", "5 அல்லது அதற்கு மேற்பட்ட மாநிலங்கள்", "2 அல்லது அதற்கு மேற்பட்ட மாநிலங்கள்"],
+        a: 1,
+        exp: "A registered party is recognised as a National Party if it is recognised as a State Party in four or more states."
+    },
+    // 44 (a: 3)
+    {
+        qE: "How many times has a Financial Emergency under Article 360 been declared in India so far?",
+        qT: "பிரிவு 360-இன் கீழ் நிதி அவசரநிலை இதுவரை இந்தியாவில் எத்தனை முறை அறிவிக்கப்பட்டுள்ளது?",
+        oE: ["Once", "Twice", "Three times", "Never"],
+        oT: ["ஒரு முறை", "இரண்டு முறை", "மூன்று முறை", "ஒருபோதும் இல்லை"],
+        a: 3,
+        exp: "Till now, no Financial Emergency has ever been declared in India."
+    },
+
+    // Extra 1 Standard MCQ (a: 0)
+    // 45 (a: 0)
+    {
+        qE: "On which date was the Aam Aadmi Party (AAP) founded?",
+        qT: "ஆம் ஆத்மி கட்சி (AAP) எந்தத் தேதியில் நிறுவப்பட்டது?",
+        oE: ["26 November 2012", "6 January 2013", "6 April 1980", "14 April 1984"],
+        oT: ["நவம்பர் 26, 2012", "ஜனவரி 6, 2013", "ஏப்ரல் 6, 1980", "ஏப்ரல் 14, 1984"],
+        a: 0,
+        exp: "AAP was founded on 26 November 2012."
+    },
+
+    // ================= 5 STATEMENT-BASED QUESTIONS (Q46 - Q50) =================
+    // 46 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The Election Commission of India was established on 25 January 1950 and is a constitutional body.\n2. The Election Commission of India conducts elections to Panchayats and Municipalities.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியத் தேர்தல் ஆணையம் ஜனவரி 25, 1950 அன்று நிறுவப்பட்ட ஒரு அரசியலமைப்பு அமைப்பாகும்.\n2. இந்தியத் தேர்தல் ஆணையம் பஞ்சாயத்துகள் மற்றும் நகராட்சிகளுக்கான தேர்தல்களை நடத்துகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the State Election Commission conducts Panchayat and Municipal elections."
+    },
+    // 47 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. The Prime Minister can independently issue a proclamation of National Emergency without written Cabinet recommendation.\n2. There is a provision for Judicial Review of a National Emergency.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அமைச்சரவையின் எழுத்துப்பூர்வ பரிந்துரை இன்றி பிரதமர் தன்னிச்சையாகத் தேசிய அவசரநிலையை அறிவிக்க முடியும்.\n2. தேசிய அவசரநிலைக்கு நீதித்துறை மறுஆய்வுக்கான வழிமுறை உள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because the PM has no power to issue an emergency; a written recommendation of the Cabinet is required. Statement 2 is correct."
+    },
+    // 48 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. A proclamation of National Emergency can be revoked by the President at any time without requiring Parliamentary approval.\n2. The President cannot suspend Fundamental Rights guaranteed by Articles 20 and 21 during a National Emergency.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. நாடாளுமன்ற ஒப்புதல் இன்றி குடியரசுத் தலைவர் எப்போது வேண்டுமானாலும் தேசிய அவசரநிலையைத் திரும்பப் பெறலாம்.\n2. தேசிய அவசரநிலையின் போது பிரிவுகள் 20 மற்றும் 21 வழங்கும் அடிப்படை உரிமைகளைக் குடியரசுத் தலைவர் இடைநீக்கம் செய்ய முடியாது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 49 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. President's Rule (Article 356) requires approval by both Houses of Parliament within 1 month by a Special Majority.\n2. National Emergency (Article 352) requires approval by both Houses of Parliament within 2 months by a Simple Majority.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. குடியரசுத் தலைவர் ஆட்சி (பிரிவு 356) 1 மாதத்திற்குள் சிறப்புப் பெரும்பான்மையுடன் நாடாளுமன்றத்தின் இரு அவைகளாலும் அங்கீகரிக்கப்பட வேண்டும்.\n2. தேசிய அவசரநிலை (பிரிவு 352) 2 மாதத்திற்குள் சாதாரணப் பெரும்பான்மையுடன் நாடாளுமன்றத்தின் இரு அவைகளாலும் அங்கீகரிக்கப்பட வேண்டும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: Article 352 requires 1 month + Special Majority, while Article 356 requires 2 months + Simple Majority."
+    },
+    // 50 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. President's Rule has been imposed fewer than 50 times in India.\n2. President's Rule is also known as Constitutional Emergency or State Emergency.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவில் குடியரசுத் தலைவர் ஆட்சி 50 முறைக்கும் குறைவாகவே அமல்படுத்தப்பட்டுள்ளது.\n2. குடியரசுத் தலைவர் ஆட்சி அரசியலமைப்பு அவசரநிலை அல்லது மாநில அவசரநிலை என்றும் அழைக்கப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because President's Rule has been imposed on more than 134 occasions. Statement 2 is correct."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+    answers = new Array(50).fill(null);
+    status = new Array(50).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<50; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<50; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < 49) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < 49) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 15 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
+
+```
